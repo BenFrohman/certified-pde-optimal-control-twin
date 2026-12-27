@@ -3,8 +3,8 @@
   "repository": "https://github.com/BenFrohman/certified-pde-optimal-control-twin",
   "paper_path": "paper/main.tex",
   "paper_sha256": "e10005f3da3effe83b77f88a4cd2cbc56ed4e13a1903408663661e6900ed2dca",
-  "formal_claim_sha256": "c96a452c8aee2ab74f11d539fa39d55ea87e800927935ca529e6e2259d3c3198",
-  "paper_claim_sha256": "f7a92587288ab30ba26676df6e0b452bc284ca90273bfb71a7491af959d51458",
+  "formal_claim_sha256": "e17ac5b4560443672c9c87f403ed749dc57b2469b1e80da3005ac24b8d13de7b",
+  "paper_claim_sha256": "7e82b22ff9838019e5f9391ab01cf97926eea7313476fa431ec24907a450d9ab",
   "toolchain": "leanprover/lean4:v4.26.0",
   "permitted_axioms": [
     "propext",

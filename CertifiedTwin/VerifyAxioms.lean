@@ -56,4 +56,5 @@ import CertifiedTwin.Semantics
 -- Semantics Truth Gate (3 theorems)
 #print axioms CertifiedTwin.intended_correspondence
 #print axioms CertifiedTwin.formal_claim_proved
+#print axioms CertifiedTwin.formal_claim_holds
 #print axioms CertifiedTwin.paper_claim_proved
