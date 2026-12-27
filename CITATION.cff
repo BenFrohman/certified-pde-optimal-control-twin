@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: "Certified PDE and Optimal-Control Digital Twin: Machine-Checked FTCS Thermal Invariants, Control-Barrier Safety, and Discrete-Time LQR Optimality in Lean 4"
+message: "If you use this software or its accompanying paper, please cite it as below."
+type: software
+version: "1.0.0"
+date-released: "2026-12-27"
+license: Apache-2.0
+repository-code: "https://github.com/BenFrohman/certified-pde-optimal-control-twin"
+authors:
+  - family-names: Frohman
+    given-names: Benjamin Stanley
+    orcid: "https://orcid.org/0009-0006-7068-3718"
+    affiliation: "Independent Researcher"
+keywords:
+  - lean4
+  - formal-verification
+  - pde
+  - optimal-control
+  - lqr
+  - control-barrier-functions
+  - digital-twin

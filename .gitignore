@@ -1,0 +1,13 @@
+.lake/
+build/
+__pycache__/
+*.pyc
+*.olean
+*.ilean
+cpp/test_twin
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc

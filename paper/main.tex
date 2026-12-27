@@ -1,0 +1,92 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Certified PDE and Optimal-Control Digital Twin: Machine-Checked FTCS Thermal Invariants, Control-Barrier Safety, and Discrete-Time LQR Optimality in Lean~4}
+\author{Benjamin Stanley Frohman\\
+\small Independent Researcher \quad ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718}\\
+\small \texttt{frohmanbenjamin@gmail.com}}
+\date{December 27, 2026 \\ \small Version 1.0.0 \quad Zenodo DOI: To be assigned on Zenodo}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present \texttt{certified-pde-optimal-control-twin}, a machine-checked Lean~4 formalization and differential C++17/Python verification suite for a coupled 1D thermal-diffusion PDE and discrete-time optimal-control digital twin. Under the Courant--Friedrichs--Lewy (CFL) condition $0 \le r \le 1/2$, we prove in Lean~4 (Mathlib~v4.26.0, zero \texttt{sorry}, standard axioms only) the multi-step discrete maximum/minimum principle for both homogeneous Dirichlet and zero-flux Neumann Forward-Time Central-Space (FTCS) stencils, exact Neumann thermal-mass conservation, discrete $L^2$ energy dissipation, and multi-step control-barrier safe-envelope invariance under bounded actuation. For scalar/modal discrete-time linear-quadratic regulation (LQR), we formalize the exact Bellman completion-of-squares identity for any positive solution $P$ of the discrete-time algebraic Riccati equation (DARE), global uniqueness of the optimal feedback gain $K = abP/(r_u + b^2 P)$, strict closed-loop Lyapunov decrease, exponential contraction $(a - bK)^2 \le 1 - q/P < 1$, and finite-horizon cost optimality over arbitrary horizons $N \in \mathbb{N}$. We instantiate exact rational DARE and coupled PDE--LQR certificates at $r = 1/4$ and validate matching C++17 and Python implementations across 748 C++17 assertions, 7 Python exact-rational and 80-digit \texttt{Decimal} test suites, and 48 C++17-versus-Python differential test cases.
+\end{abstract}
+
+\section{Introduction}
+Safety-critical thermal digital twins couple discretized parabolic partial differential equations (PDEs) with real-time feedback control. Classical finite-difference stability theory traces back to Courant, Friedrichs, and Lewy~\cite{courant1928} and the Lax--Richtmyer equivalence theorem~\cite{lax1956}, with modern treatments in Strikwerda~\cite{strikwerda2004} and Morton and Mayers~\cite{morton2005}. On the control side, linear-quadratic regulation originates with Kalman~\cite{kalman1960} and is systematized via dynamic programming in Bertsekas~\cite{bertsekas2012} and Anderson and Moore~\cite{anderson1990}, while forward set invariance under actuation is enforced via control barrier functions~\cite{ames2019}.
+
+Mechanized verification of numerical PDE solvers has been demonstrated in interactive theorem provers such as Coq for the wave equation~\cite{boldo2013}. Here we use Lean~4~\cite{demoura2021} together with a strict semantics lock (\texttt{CertifiedTwin/Semantics.lean} and \texttt{truth-gate.lock.json}) to certify both the PDE discretization invariants and the discrete-time LQR optimality and stability theorems in a single unified library, coupled to executable C++17 and Python engines.
+
+\section{Locked Formal Claim}
+\label{sec:locked-claim}
+The machine-checked specification in \texttt{CertifiedTwin/Semantics.lean} establishes an explicit logical equivalence \texttt{intended\_correspondence : formal\_claim $\leftrightarrow$ paper\_claim} whose paper side transcribes the following ten-part claim verbatim:
+
+\begin{quote}
+For every grid size $n \in \mathbb{N}$, horizon $k \in \mathbb{N}$, and Fourier number $r \in \mathbb{R}$ satisfying $0 \le r$ and $2r \le 1$: (1)~Dirichlet FTCS iteration preserves any interval $[\mathrm{lo},\mathrm{hi}]$ containing $0$; (2)~Neumann FTCS iteration preserves any interval $[\mathrm{lo},\mathrm{hi}]$; (3)~Neumann FTCS iteration conserves total thermal mass $\sum_i T_i$ identically for all $r \in \mathbb{R}$; (4)~Neumann FTCS iteration dissipates discrete $L^2$ energy $\sum_i T_i^2$; (5)~Dirichlet FTCS iteration dissipates discrete $L^2$ energy $\sum_i T_i^2$; and (6)~actuated Neumann trajectories satisfying the per-step control-barrier inequalities remain inside $[\mathrm{lo},\mathrm{hi}]$ for all steps $k$. Furthermore, for every scalar LQR system $(a,b,q,r_u,P)$ with $q > 0$, $r_u > 0$, and positive DARE solution $P$: (7)~the exact Bellman completion-of-squares identity holds and the stage-plus-terminal quadratic cost attains $Px^2$ if and only if $u = -Kx$ with $K = abP/(r_u + b^2P)$; (8)~the closed-loop factor $a_{\mathrm{cl}} = a - bK$ satisfies $a_{\mathrm{cl}}^2 \le 1 - q/P$ and $|a_{\mathrm{cl}}| < 1$; (9)~every $N$-step control sequence incurs total cost plus terminal $Px_N^2$ at least $Px_0^2$, with equality achieved by the optimal feedback policy $u_k = -Ka_{\mathrm{cl}}^k x_0$; and (10)~the exact rational benchmarks $(a,b,q,r_u,P)=(3/4,1,13/8,1,2)$ (giving $K=1/2$, $a_{\mathrm{cl}}=1/4$, coupled to FTCS at $r=1/4$ with modal decay $1-r=3/4$ and envelope $|x_k| \le |x_0|$) and $(4/5,1/2,86/75,1,2)$ (giving $K=8/15$, $a_{\mathrm{cl}}=8/15$) satisfy the DARE and strict contraction identically.
+\end{quote}
+
+\section{Formalized PDE Stencils and Invariants}
+\label{sec:pde}
+In \texttt{CertifiedTwin/HeatPDE.lean}, a discrete 1D temperature profile is represented as a function $T : \mathrm{Fin}\, n \to \mathbb{R}$. For Fourier number $r = \alpha \Delta t / \Delta x^2$, the FTCS update at node $i$ is
+\[
+(\mathcal{F}_r T)_i = (1 - 2r) T_i + r T_{i-1}^{\mathrm{bc}} + r T_{i+1}^{\mathrm{bc}},
+\]
+where boundary neighbors vanish for homogeneous Dirichlet conditions and reflect ($T_{-1}=T_0$, $T_n = T_{n-1}$) for zero-flux Neumann conditions~\cite{strikwerda2004,morton2005}.
+
+\paragraph{Convexity and Discrete Maximum Principle.}
+Under the CFL bound $0 \le r$ and $2r \le 1$~\cite{courant1928,lax1956}, the three stencil weights $(1-2r, r, r)$ are nonnegative and sum to $1$. Pointwise convexity yields single-step interval invariance, and induction on $k \in \mathbb{N}$ yields multi-step invariance (\texttt{ftcsDirichletIter\_mem\_Icc}, \texttt{ftcsNeumannIter\_mem\_Icc}) as well as non-negativity preservation.
+
+\paragraph{Exact Mass Conservation and $L^2$ Energy Dissipation.}
+For any field $f : \mathrm{Fin}\, n \to \mathbb{R}$, splitting the finite sum at index $0$ and index $n-1$ yields the exact neighbor-sum identity
+\[
+\sum_{i=0}^{n-1} f_i^{\mathrm{left,N}} + \sum_{i=0}^{n-1} f_i^{\mathrm{right,N}} = 2 \sum_{i=0}^{n-1} f_i.
+\]
+Applying this identity directly to $T$ establishes exact thermal-mass conservation for all $r \in \mathbb{R}$ and all horizons $k$ (\texttt{ftcsNeumannIter\_mass\_conserved}). For discrete $L^2$ energy $E(T) = \sum_i T_i^2$, we prove the exact algebraic convexity identity
+\[
+(1-2r)a^2 + rb^2 + rc^2 - \big((1-2r)a + rb + rc\big)^2 = (1-2r)r(a-b)^2 + (1-2r)r(a-c)^2 + r^2(b-c)^2 \ge 0.
+\]
+Summing over $i \in \mathrm{Fin}\, n$ and applying the neighbor-sum identity to $f_i = T_i^2$ (and its boundary-dissipative Dirichlet counterpart) proves $E(\mathcal{F}_r^k T) \le E(T)$ for both boundary conditions (\texttt{ftcsNeumannIter\_energy\_le}, \texttt{ftcsDirichletIter\_energy\_le}).
+
+\paragraph{Control-Barrier Safe-Envelope Invariance.}
+For an actuated Neumann step $T'_i = (\mathcal{F}_r^{\mathrm{N}} T)_i + \Delta t\, u_i$, the discrete-time barrier predicate \texttt{BarrierSafe}~\cite{ames2019} requires $\mathrm{lo} - (\mathcal{F}_r^{\mathrm{N}} T)_i \le \Delta t\, u_i \le \mathrm{hi} - (\mathcal{F}_r^{\mathrm{N}} T)_i$ at every node. We prove both single-step and multi-step safe-envelope invariance (\texttt{actuatedNeumannTraj\_mem\_Icc}) and show that an interior-band actuator clamp satisfies \texttt{BarrierSafe} automatically under CFL (\texttt{actuatedNeumannStep\_clamped\_mem\_Icc}).
+
+\section{Formalized Discrete-Time LQR Optimality and Certificates}
+\label{sec:lqr}
+In \texttt{CertifiedTwin/LQR.lean}, we model scalar/modal dynamics $x_{k+1} = a x_k + b u_k$ with stage cost $q x_k^2 + r_u u_k^2$ ($q, r_u > 0$)~\cite{kalman1960,bertsekas2012,anderson1990}. A scalar $P > 0$ satisfies \texttt{IsDARE} when
+\[
+P = q + a^2 P - \frac{(abP)^2}{r_u + b^2 P}.
+\]
+Defining $K = abP / (r_u + b^2 P)$ and $a_{\mathrm{cl}} = a - bK$, we prove the exact algebraic completion-of-squares identity (\texttt{bellman\_completion\_of\_squares}):
+\[
+q x^2 + r_u u^2 + P(ax + bu)^2 = P x^2 + (r_u + b^2 P)(u + Kx)^2.
+\]
+Because $r_u + b^2 P > 0$, this immediately implies global Bellman optimality and uniqueness of the minimizer $u = -Kx$ (\texttt{bellman\_optimality\_eq\_iff}), exact Lyapunov decrease $P(a_{\mathrm{cl}} x)^2 - P x^2 = -(q + r_u K^2) x^2$ (\texttt{lqr\_lyapunov\_decrease}), the quantitative contraction bound $a_{\mathrm{cl}}^2 \le 1 - q/P$ (\texttt{lqr\_closed\_loop\_sq\_le}), strict exponential stability $|a_{\mathrm{cl}}| < 1$ (\texttt{lqr\_closed\_loop\_contraction}), and finite-horizon optimality over arbitrary $N \in \mathbb{N}$ (\texttt{lqr\_horizon\_cost\_lower\_bound}, \texttt{lqr\_optimal\_policy\_achieves\_bound}).
+
+Table~\ref{tab:benchmarks} summarizes the two exact rational DARE certificates proved by \texttt{norm\_num} in \texttt{CertifiedTwin/DigitalTwinCert.lean}. At Fourier number $r = 1/4$, the open-loop modal decay factor $1 - r = 3/4$ couples directly to Benchmark~1, accelerating the closed-loop contraction from $3/4$ down to $1/4$ while preserving $|x_k| \le |x_0|$ for all $k \in \mathbb{N}$ (\texttt{cert\_coupled\_thermal\_twin}).
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational DARE benchmarks certified in \texttt{CertifiedTwin/DigitalTwinCert.lean}.}
+\label{tab:benchmarks}
+\begin{tabular}{lccccccc}
+\toprule
+Benchmark & $a$ & $b$ & $q$ & $r_u$ & $P$ & $K$ & $a_{\mathrm{cl}} = a - bK$ \\
+\midrule
+Fundamental thermal mode & $3/4$ & $1$ & $13/8$ & $1$ & $2$ & $1/2$ & $1/4$ \\
+Slow diffusion mode & $4/5$ & $1/2$ & $86/75$ & $1$ & $2$ & $8/15$ & $8/15$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Differential C++17 and Python Verification}
+\label{sec:diff}
+Alongside the Lean~4 development, the repository ships a header-only C++17 engine (\texttt{cpp/include/certified\_thermal\_twin.hpp}) and a Python CLI/verification suite (\texttt{python/thermal\_twin.py}) supporting exact \texttt{fractions.Fraction} arithmetic, 80-digit \texttt{Decimal} DARE iteration, and float64 differential comparison against the compiled C++17 binary. Across grid sizes $n \in \{8, 16, 32, 64\}$, both boundary conditions, CFL numbers $r \in \{0.05, 0.25, 0.5\}$, and horizons $k \in \{10, 40\}$, all 48 differential test cases agree within $10^{-10}$, all 748 C++17 assertions pass under \texttt{-std=c++17 -O2 -Wall -Wextra -Werror}, and all 7 Python unit tests pass. Every Lean module is independently replayed with \texttt{lean4checker} and audited by \texttt{CertifiedTwin/VerifyAxioms.lean} to depend solely on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

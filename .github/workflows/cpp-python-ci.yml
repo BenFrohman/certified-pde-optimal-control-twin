@@ -1,0 +1,34 @@
+name: C++ & Python CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-python-ci:
+    name: C++17 assertions, Python unit tests, and differential verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and run C++17 tests (-Wall -Wextra -Werror)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror -I cpp/include cpp/tests/test_twin.cpp -o cpp/test_twin
+          ./cpp/test_twin
+
+      - name: Run Python unit, exact-rational, Decimal80, and C++17 differential tests
+        env:
+          CPP_TWIN_BIN: ${{ github.workspace }}/cpp/test_twin
+        run: python3 -m unittest discover -s python -v
+
+      - name: Smoke-test CLI subcommands
+        run: |
+          python3 python/thermal_twin.py simulate --n 16 --r 1/4 --steps 20 --bc neumann
+          python3 python/thermal_twin.py lqr-cert --a 3/4 --b 1 --q 13/8 --ru 1 --P 2
+          python3 python/thermal_twin.py diff-test --cpp-bin cpp/test_twin --bc neumann --n 16 --r 0.25 --steps 20
