@@ -5,12 +5,13 @@
 [![C++ & Python CI](https://github.com/BenFrohman/certified-pde-optimal-control-twin/actions/workflows/cpp-python-ci.yml/badge.svg)](https://github.com/BenFrohman/certified-pde-optimal-control-twin/actions/workflows/cpp-python-ci.yml)
 [![Citation check](https://github.com/BenFrohman/certified-pde-optimal-control-twin/actions/workflows/citation-check.yml/badge.svg)](https://github.com/BenFrohman/certified-pde-optimal-control-twin/actions/workflows/citation-check.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25691968.svg)](https://doi.org/10.5281/zenodo.25691968)
 
 Machine-checked Lean 4 (`v4.26.0` / Mathlib `v4.26.0`) formalization and differential C++17/Python verification suite for a coupled 1D thermal-diffusion PDE and discrete-time optimal-control digital twin.
 
 ## Scope
 
-All theorems are verified in Lean 4 with zero `sorry`, zero `admit`, zero `native_decide`, and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`), independently replayed via `lean4checker` and locked by `CertifiedTwin/Semantics.lean` and `truth-gate.lock.json`:
+All theorems are verified in Lean 4 with zero `sorry`, zero `admit`, zero `native_decide`, and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`), independently replayed via `lean4checker` and locked by `CertifiedTwin/Semantics.lean` and `truth-gate.lock.json` against `paper/main.tex` (SHA-256: `e10005f3da3effe83b77f88a4cd2cbc56ed4e13a1903408663661e6900ed2dca`):
 
 - **1D FTCS Thermal PDE (`CertifiedTwin/HeatPDE.lean`):** Multi-step discrete maximum/minimum principle for homogeneous Dirichlet and zero-flux Neumann stencils under the CFL bound `0 <= r <= 1/2`, non-negativity preservation, exact Neumann thermal-mass conservation, discrete `L^2` energy dissipation for both boundary conditions, and multi-step actuated control-barrier safe-envelope invariance.
 - **Discrete-Time LQR Optimality (`CertifiedTwin/LQR.lean`):** Exact Bellman completion-of-squares identity for any positive DARE solution `P`, global optimality and uniqueness of `K = abP / (r_u + b^2 P)`, strict closed-loop Lyapunov decrease, quantitative contraction bound `(a - bK)^2 <= 1 - q/P`, strict exponential stability `|a - bK| < 1`, and finite-horizon optimality over arbitrary horizons `N`.
@@ -70,7 +71,7 @@ python3 -m unittest discover -s python -v
 If you use this repository or preprint, please cite it using [`CITATION.cff`](CITATION.cff) or the BibTeX entry below.
 
 - **Author:** Benjamin Stanley Frohman (ORCID: [0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718))
-- **Zenodo DOI:** To be assigned on Zenodo (v1.0.0)
+- **Zenodo DOI:** [10.5281/zenodo.25691968](https://doi.org/10.5281/zenodo.25691968) (version 1.0.0, December 27, 2026; record [https://zenodo.org/records/25691968](https://zenodo.org/records/25691968)). Concept DOI: [10.5281/zenodo.25691967](https://doi.org/10.5281/zenodo.25691967).
 
 ```bibtex
 @software{frohman2026certified_pde_twin,
@@ -79,7 +80,8 @@ If you use this repository or preprint, please cite it using [`CITATION.cff`](CI
   year    = {2026},
   version = {1.0.0},
   url     = {https://github.com/BenFrohman/certified-pde-optimal-control-twin},
-  note    = {Zenodo DOI: To be assigned on Zenodo}
+  doi          = {10.5281/zenodo.25691968},
+  note         = {Concept DOI: 10.5281/zenodo.25691967}
 }
 ```
 

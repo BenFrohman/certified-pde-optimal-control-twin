@@ -7,7 +7,7 @@ import CertifiedTwin.DigitalTwinCert
 
 Establishes an explicit, non-vacuous logical equivalence between `formal_claim`
 and the independently transcribed `paper_claim` matching Section 2 of
-`paper/main.tex` (SHA-256: `87f5d93493c998d416ad93623a0e0942c6af0caecd08deec150881b58aacb346`).
+`paper/main.tex` (SHA-256: `e10005f3da3effe83b77f88a4cd2cbc56ed4e13a1903408663661e6900ed2dca`).
 -/
 
 namespace CertifiedTwin
@@ -65,7 +65,7 @@ def formal_claim : Prop :=
 /--
 Independent literal Lean transcription of the locked claim from:
 - Paper file: `paper/main.tex`
-- Paper SHA-256: `87f5d93493c998d416ad93623a0e0942c6af0caecd08deec150881b58aacb346`
+- Paper SHA-256: `e10005f3da3effe83b77f88a4cd2cbc56ed4e13a1903408663661e6900ed2dca`
 - Section: Section 2 (Locked Formal Claim)
 
 Verbatim English quote:
